@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Why a perfect caption can arrive five seconds late</title>
+<title>Engineering journal · Founder’s notebook</title>
 <style>
 *{box-sizing:border-box}html{background:#000;color:#fff;font:19px/1.65 system-ui,sans-serif}
 body{max-width:36em;margin:auto;padding:2rem 6vw 5rem;overflow-wrap:anywhere}
@@ -16,10 +16,56 @@ p{margin:1.1em 0}figure{margin:1.6em 0}
 .track span{flex:1;text-align:center;border:1px solid #eee}
 .cut{border-style:dashed!important;color:#bbb}.word{background:white;color:black}
 aside{padding-left:1em;border-left:3px solid white}footer{margin-top:3em}
+
+nav{display:flex;justify-content:space-between;font-size:.82rem;padding-bottom:1rem}
+a{color:white;text-underline-offset:.24em}
+dl{font-size:.92rem;margin:0}dt{color:#bbb;font-size:.8rem;margin-top:.7em}dd{margin:0}
+pre{font:clamp(.71rem,3.4vw,.91rem)/1.7 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+input{display:block;width:100%;accent-color:white;min-height:44px}
+summary{cursor:pointer;padding:1em 0;font-weight:600}
+#archive{border-top:1px solid #555;margin-top:3rem}
+output{font-variant-numeric:tabular-nums;font-size:1.6rem}
 </style>
-<main><article>
+<main>
+<nav><a href="#now">Progress</a><a href="#lesson">Latest lesson</a><a href="#archive">Archive</a></nav>
+<header id="now">
+<small>Engineering journal · MVP</small>
+<h1>Where we are</h1>
+<dl>
+<dt>Done</dt><dd>We agreed on how to build and review each piece of the editor.</dd>
+<dt>Current focus</dt><dd>Decide what makes a finished video ready to post.</dd>
+<dt>Next</dt><dd>Try those checks on an example. The first complete edit is still ahead.</dd>
+</dl></header>
+<article id="lesson">
+<p><small>20 Dec 2026 · 2 min read</small></p>
+<h2>How do we know a caption is right?</h2>
+<p>Someone says “coffee” 17 seconds into a recording. You remove five seconds of silence before that word. When should “coffee” appear on screen?</p>
+<p><strong>At 12 seconds.</strong> You hear the word five seconds earlier. You should see it five seconds earlier too.</p>
+<p>This is how we turn “make the captions good” into something we can check. We choose a small example and work out the answer before writing the code.</p>
+<figure>
+<label for="pause">Remove <strong id="seconds">5</strong> seconds before the word</label>
+<input type="range" id="pause" min="0" max="10" value="5">
+<div>The word should appear at <output id="answer" for="pause">12</output> s.</div>
+<figcaption>Move the slider. Each extra second you remove brings the word one second closer to the start.</figcaption>
+</figure>
+<h2>The code behind the slider</h2>
+<p>This is the JavaScript running in this example. The video editor itself hasn’t been built yet.</p>
+<pre><code>function captionTime(word, removed) {
+  return word - removed
+}</code></pre>
+<p><strong>Line 1.</strong> A function is a calculation we can use again. We named this one <code>captionTime</code>. It takes two numbers. <code>word</code> is when we heard the word in the recording. <code>removed</code> is how many seconds we cut before it. The opening brace starts the instructions.</p>
+<p><strong>Line 2.</strong> Subtract the time we cut. With the slider at five, the calculation is <code>17 − 5 = 12</code>. The word <code>return</code> hands 12 back to the page so it can display the answer.</p>
+<p><strong>Line 3.</strong> The closing brace ends the function.</p>
+<h2>Where can this go wrong?</h2>
+<p>Imagine you cut five seconds <em>after</em> the word. The video gets shorter, but the word still happens at 17 seconds. Enter zero on the slider to see the right result. If we subtracted every cut in the video, we’d show the caption too early.</p>
+<p>There’s another limit. If we cut the word itself, there should be no caption at all. Our tiny function assumes the word survived and playback speed stayed the same.</p>
+<aside><strong>What we learned</strong><p>We need to check both when a caption should appear and whether it should appear at all. A correct spelling alone tells us neither.</p></aside>
+</article>
+<section id="archive"><h2>Earlier reading</h2>
+<details><summary>Why a perfect caption can arrive five seconds late</summary>
+<article>
 <header><small>Founder’s notebook · 20 Dec 2026</small>
-<h1>Why a perfect caption can arrive five seconds late</h1>
+<h2>Why a perfect caption can arrive five seconds late</h2>
 <p>How to keep captions, sound and graphics in sync when a video editor rearranges footage.</p>
 <div style="font-size:.83rem">About 4 minutes · Worked example</div></header>
 <p>Imagine a creator recording a minute-long video about making coffee. At exactly 17 seconds, she says “coffee.” The transcription model hears the right word and gives us the right timestamp. We render the video. The word appears on screen five seconds after she says it.</p>
@@ -51,4 +97,18 @@ aside{padding-left:1em;border-left:3px solid white}footer{margin-top:3em}
 <p>The first check catches mistakes in our arithmetic. The second can catch a renderer that ignores the calculation entirely. Neither tells us whether repeating the hook makes the video more interesting. That takes watching the Cut and judging it as a viewer.</p>
 <aside><strong>One question worth remembering</strong><p>When two parts of the editor disagree, what does each part think the same number means?</p></aside>
 <footer>The timing examples are hypothetical. No footage was used and no rendering tests were run.</footer>
-</article></main></html>
+</article>
+</details></section>
+<p><a href="#now">Back to progress</a></p></main>
+<script>
+function captionTime(word, removed) {
+  return word - removed
+}
+const slider = document.getElementById('pause')
+function showTime() {
+  document.getElementById('seconds').textContent = slider.value
+  document.getElementById('answer').textContent = String(captionTime(17, Number(slider.value)))
+}
+slider.addEventListener('input', showTime)
+showTime()
+</script></html>
