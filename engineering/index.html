@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Why a perfect caption can arrive five seconds late</title>
+<style>
+*{box-sizing:border-box}html{background:#000;color:#fff;font:19px/1.65 system-ui,sans-serif}
+body{max-width:36em;margin:auto;padding:2rem 6vw 5rem;overflow-wrap:anywhere}
+@media(min-width:720px){body{padding-inline:1rem}}
+header,footer,figure{border-block:1px solid #444;padding:1rem 0}
+small,figcaption,footer{font-size:.83rem;color:#ccc}small{letter-spacing:.1em;text-transform:uppercase}
+h1,h2{line-height:1.13;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(2rem,7vw,3.15rem);margin:.55em 0}h2{margin-top:2em;font-size:1.5rem}
+p{margin:1.1em 0}figure{margin:1.6em 0}
+.track{display:flex;margin:.4em 0 1em;font: bold .86rem/2.8 system-ui}
+.track span{flex:1;text-align:center;border:1px solid #eee}
+.cut{border-style:dashed!important;color:#bbb}.word{background:white;color:black}
+aside{padding-left:1em;border-left:3px solid white}footer{margin-top:3em}
+</style>
+<main><article>
+<header><small>Founder’s notebook · 20 Dec 2026</small>
+<h1>Why a perfect caption can arrive five seconds late</h1>
+<p>How to keep captions, sound and graphics in sync when a video editor rearranges footage.</p>
+<div style="font-size:.83rem">About 4 minutes · Worked example</div></header>
+<p>Imagine a creator recording a minute-long video about making coffee. At exactly 17 seconds, she says “coffee.” The transcription model hears the right word and gives us the right timestamp. We render the video. The word appears on screen five seconds after she says it.</p>
+<p>It would be tempting to try a more expensive transcription model. Before spending any money, ask what happened to the video between transcription and rendering.</p>
+<h2>Where did those five seconds go?</h2>
+<p>Zoom in on the first 20 seconds. The editor removed a pause from second 5 to second 10. Every word after that pause now reaches the viewer five seconds sooner. The transcript still describes the original recording.</p>
+<figure>
+<strong>Recording · 20 seconds</strong>
+<div class="track"><span>0–5</span><span class="cut">Pause</span><span>10–15</span><span class="word">★ 17s</span></div>
+<strong>Finished Cut · 15 seconds</strong>
+<div class="track" style="width:75%"><span>0–5</span><span>5–10</span><span class="word">★ 12s</span></div>
+<figcaption>Each box lasts five seconds. The star marks the same spoken word in both versions.</figcaption>
+</figure>
+<p>Look closely at the duration. In this isolated 20-second example, a caption scheduled for second 17 would never appear at all. In the full minute-long recording after editing it would appear five seconds late. The same mistake produces two different bug reports depending on where the video ends.</p>
+<h2>A timestamp needs a name</h2>
+<p>When one component gives another the number 17, both sides need to agree on what zero means. <strong>Source time</strong> counts from the start of the recording. <strong>Output time</strong> counts from the start of the finished Cut. Both are measured in seconds, so a simple check that the value is a number catches nothing.</p>
+<p>Try following the word through the edit. The second kept section begins at source second 10. The word comes seven seconds into that section. The section begins playing at output second 5, so the viewer hears the word at 5 + 7 = 12 seconds.</p>
+<aside><strong>The useful rule</strong><p>Find the kept section containing the word. Measure how far the word lies inside it. Add that distance to the section’s start in the finished Cut.</p></aside>
+<p>This assumes normal playback speed. At double speed, those seven seconds take only three and a half seconds to play. That assumption belongs beside the calculation so someone adding speed changes knows exactly what to revisit.</p>
+<h2>Why a simple subtraction breaks</h2>
+<p>Suppose the strongest hook is the coffee line. We move seconds 15 through 20 to the beginning and keep that line in its original place too. Where should its caption appear?</p>
+<p>Twice. The first copy lands two seconds into the opening. The second lands at second 17 because we added five seconds at the front of our previous Cut. One recorded word now has two correct output times. A word in the removed pause has zero.</p>
+<p>That changes a design decision. If our software asks for <em>the</em> output time of a word, it has already ruled out a perfectly reasonable creative choice. We can instead ask which appearances of that word survive in the edit.</p>
+<h2>Who should own that calculation?</h2>
+<p>We could teach the caption system to inspect every cut. That gets us through the first example quickly. Then we want a sound effect to land on the same word. Next we want a graphic. Each new component must understand pauses, repeated clips and speed changes. Eventually one gets a detail wrong.</p>
+<p>I’d start with one shared piece of code that translates between the recording and the Cut. It could be a small function. Captions, graphics and sound could all use it. The cost is agreeing on a common description of a kept section. The payoff is that a new caption model can focus on recognizing words.</p>
+<h2>What would convince us it works?</h2>
+<p>Start with the example above. Check that the function returns 12 for the coffee line, no appearances for a word inside the pause, and both 2 and 17 for the repeated hook. Then render a short synthetic clip with a visible flash and a sound at the word. Watch whether the caption, flash and sound still land together.</p>
+<p>The first check catches mistakes in our arithmetic. The second can catch a renderer that ignores the calculation entirely. Neither tells us whether repeating the hook makes the video more interesting. That takes watching the Cut and judging it as a viewer.</p>
+<aside><strong>One question worth remembering</strong><p>When two parts of the editor disagree, what does each part think the same number means?</p></aside>
+<footer>The timing examples are hypothetical. No footage was used and no rendering tests were run.</footer>
+</article></main></html>
