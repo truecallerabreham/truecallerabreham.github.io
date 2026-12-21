@@ -32,24 +32,59 @@ output{font-variant-numeric:tabular-nums;font-size:1.6rem}
 <small>Engineering journal · MVP</small>
 <h1>Where we are</h1>
 <dl>
-<dt>Done</dt><dd>We agreed on how to build and review each piece of the editor.</dd>
-<dt>Current focus</dt><dd>Decide what makes a finished video ready to post.</dd>
-<dt>Next</dt><dd>Try those checks on an example. The first complete edit is still ahead.</dd>
+<dt>Last verified milestone · 21 Dec 2026</dt><dd>The editor made its first complete edits from real test clips. It cut them down, added captions, fixed the sound level and exported videos ready to post. They passed every technical check.</dd>
+<dt>Current focus</dt><dd>Captions for speech that mixes Amharic and English, so each word is written in its own script, and making that step much cheaper.</dd>
+<dt>Next</dt><dd>A person watches the first edits and judges them: would you post this as is? Passing technical checks doesn’t answer that.</dd>
 </dl></header>
 <article id="lesson">
-<p><small>20 Dec 2026 · 2 min read</small></p>
-<h2>How do we know a caption is right?</h2>
+<p><small>21 Dec 2026 · 4 min read · Latest lesson</small></p>
+<h2>Where exactly do you cut between two words?</h2>
+<p>When an editor removes a slow sentence, the cut has to land in the tiny silence between two words. Too late, and you hear half a syllable of the sentence that was meant to be gone. Too early, and the next word loses its first sound.</p>
+<p>Speech-to-text tools tell us when each word starts and ends, but those times are estimates. In our first real test, the reported times often overlapped. One word “began” before the previous one had finished. So instead of trusting the times alone, we listen to the audio itself for the pause.</p>
+<h2>Finding a pause</h2>
+<p>We measure how loud every few hundredths of a second are. Then we look for a stretch that stays quiet for long enough. “Long enough” is the important part. Inside many words the mouth closes silently for a moment. In Amharic, doubled consonants and sounds like ጥ and ቅ can go silent for up to about a fifth of a second <em>in the middle of a word</em>. A rule that is too eager would cut right there.</p>
+<figure>
+<label for="minimum">A pause must last at least <strong id="ms">200</strong> ms</label>
+<input type="range" id="minimum" min="50" max="400" step="50" value="200">
+<div class="track" id="strip" aria-hidden="true"></div>
+<div id="verdict"></div>
+<figcaption>A made-up recording: loud speech, a 150 ms silence inside a word, then a real 300 ms pause between words. Dashed boxes are the stretches the rule accepts as pauses.</figcaption>
+</figure>
+<h2>The teaching example</h2>
+<p>This is a simplified example written for this page. It isn’t the editor’s code. Each number is the loudness of one short step of audio, where more negative is quieter. The demo above uses 50 ms steps.</p>
+<pre><code>function pauses(loudness, quietBelow, minimumSteps) {
+  const found = []
+  let start = -1
+  for (let i = 0; i &lt;= loudness.length; i++) {
+    const quiet = i &lt; loudness.length &amp;&amp; loudness[i] &lt; quietBelow
+    if (quiet &amp;&amp; start &lt; 0) start = i
+    if (!quiet &amp;&amp; start &gt;= 0) {
+      if (i - start &gt;= minimumSteps) found.push([start, i])
+      start = -1
+    }
+  }
+  return found
+}</code></pre>
+<p><strong>Line 1.</strong> The function receives the list of loudness numbers, the level below which we call something quiet, and how many steps in a row must be quiet.</p>
+<p><strong>Lines 2–3.</strong> <code>found</code> will collect the pauses. <code>start</code> remembers where the current quiet stretch began, and −1 means we aren’t in one.</p>
+<p><strong>Lines 4–5.</strong> Visit every step, plus one extra step past the end so a pause at the very end still gets counted. Each step is either quiet or not.</p>
+<p><strong>Line 6.</strong> The first quiet step of a stretch: remember where it started.</p>
+<p><strong>Lines 7–10.</strong> When the stretch ends, keep it only if it lasted at least <code>minimumSteps</code>. Then forget it and keep looking.</p>
+<p><strong>Line 12.</strong> Hand back every pause found, as pairs of start and end steps.</p>
+<h2>What can still go wrong?</h2>
+<p>If background music never lets the audio get quiet, there are no pauses to find. The safe choice is to fall back to the estimated word times rather than guess. A minimum that is too long also misses short but real pauses between quick words. And this check only shows the rule does what it says. Whether any word actually got clipped is something a person has to hear.</p>
+<aside><strong>What we learned</strong><p>“Quiet” has to mean quiet compared with this recording, and for long enough that it can’t be the inside of a word.</p></aside>
+</article>
+<section id="archive"><h2>Earlier reading</h2>
+<details><summary>How do we know a caption is right? (20 Dec 2026)</summary>
+<article>
+
 <p>Someone says “coffee” 17 seconds into a recording. You remove five seconds of silence before that word. When should “coffee” appear on screen?</p>
 <p><strong>At 12 seconds.</strong> You hear the word five seconds earlier. You should see it five seconds earlier too.</p>
 <p>This is how we turn “make the captions good” into something we can check. We choose a small example and work out the answer before writing the code.</p>
-<figure>
-<label for="pause">Remove <strong id="seconds">5</strong> seconds before the word</label>
-<input type="range" id="pause" min="0" max="10" value="5">
-<div>The word should appear at <output id="answer" for="pause">12</output> s.</div>
-<figcaption>Move the slider. Each extra second you remove brings the word one second closer to the start.</figcaption>
-</figure>
+<p>In the original page a slider let you change the seconds removed. With 5 seconds removed, the word appears at 12 seconds. With 0 removed, it stays at 17.</p>
 <h2>The code behind the slider</h2>
-<p>This is the JavaScript running in this example. The video editor itself hasn’t been built yet.</p>
+<p>This was the JavaScript behind that slider, a teaching example rather than the editor’s code.</p>
 <pre><code>function captionTime(word, removed) {
   return word - removed
 }</code></pre>
@@ -57,11 +92,11 @@ output{font-variant-numeric:tabular-nums;font-size:1.6rem}
 <p><strong>Line 2.</strong> Subtract the time we cut. With the slider at five, the calculation is <code>17 − 5 = 12</code>. The word <code>return</code> hands 12 back to the page so it can display the answer.</p>
 <p><strong>Line 3.</strong> The closing brace ends the function.</p>
 <h2>Where can this go wrong?</h2>
-<p>Imagine you cut five seconds <em>after</em> the word. The video gets shorter, but the word still happens at 17 seconds. Enter zero on the slider to see the right result. If we subtracted every cut in the video, we’d show the caption too early.</p>
+<p>Imagine you cut five seconds <em>after</em> the word. The video gets shorter, but the word still happens at 17 seconds. The right answer then is the full 17 seconds. If we subtracted every cut in the video, we’d show the caption too early.</p>
 <p>There’s another limit. If we cut the word itself, there should be no caption at all. Our tiny function assumes the word survived and playback speed stayed the same.</p>
 <aside><strong>What we learned</strong><p>We need to check both when a caption should appear and whether it should appear at all. A correct spelling alone tells us neither.</p></aside>
 </article>
-<section id="archive"><h2>Earlier reading</h2>
+</details>
 <details><summary>Why a perfect caption can arrive five seconds late</summary>
 <article>
 <header><small>Founder’s notebook · 20 Dec 2026</small>
@@ -101,14 +136,41 @@ output{font-variant-numeric:tabular-nums;font-size:1.6rem}
 </details></section>
 <p><a href="#now">Back to progress</a></p></main>
 <script>
-function captionTime(word, removed) {
-  return word - removed
+// Teaching example only, not the editor's code. One number per 50 ms: speech, a 150 ms silence inside a word, speech, a 300 ms pause, speech.
+const loudness = [-20,-20,-22,-20,-50,-50,-50,-21,-20,-20,-50,-50,-50,-50,-50,-50,-20,-22,-20,-20]
+const STEP_MS = 50
+function pauses(loudness, quietBelow, minimumSteps) {
+  const found = []
+  let start = -1
+  for (let i = 0; i <= loudness.length; i++) {
+    const quiet = i < loudness.length && loudness[i] < quietBelow
+    if (quiet && start < 0) start = i
+    if (!quiet && start >= 0) {
+      if (i - start >= minimumSteps) found.push([start, i])
+      start = -1
+    }
+  }
+  return found
 }
-const slider = document.getElementById('pause')
-function showTime() {
-  document.getElementById('seconds').textContent = slider.value
-  document.getElementById('answer').textContent = String(captionTime(17, Number(slider.value)))
+const slider = document.getElementById('minimum')
+function show() {
+  const ms = Number(slider.value)
+  document.getElementById('ms').textContent = ms
+  const found = pauses(loudness, -40, Math.ceil(ms / STEP_MS))
+  const isPause = (i) => found.some(([a, b]) => i >= a && i < b)
+  const strip = document.getElementById('strip')
+  strip.replaceChildren(...loudness.map((v, i) => {
+    const box = document.createElement('span')
+    box.textContent = v < -40 ? '·' : '▮'
+    if (isPause(i)) box.className = 'cut'
+    return box
+  }))
+  const inWord = isPause(5), between = isPause(12)
+  document.getElementById('verdict').textContent =
+    inWord ? 'Too eager: the silence inside the word counts as a pause, so a cut could land mid-word.'
+    : between ? 'Good: only the real pause between words counts.'
+    : 'Too strict: even the real pause is ignored, so the editor falls back to estimated times.'
 }
-slider.addEventListener('input', showTime)
-showTime()
+slider.addEventListener('input', show)
+show()
 </script></html>
