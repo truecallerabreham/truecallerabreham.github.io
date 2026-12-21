@@ -25,6 +25,8 @@ input{display:block;width:100%;accent-color:white;min-height:44px}
 summary{cursor:pointer;padding:1em 0;font-weight:600}
 #archive{border-top:1px solid #555;margin-top:3rem}
 output{font-variant-numeric:tabular-nums;font-size:1.6rem}
+select{font:inherit;width:100%;min-height:44px;background:#000;color:#fff;border:1px solid #888}
+.frame{display:grid;grid-template-columns:repeat(10,1fr);gap:1px;margin:.6em 0;max-width:12em}.frame span{aspect-ratio:1;background:#fff}.frame .b{background:#222}.frame .k{outline:2px dashed #fff;outline-offset:-2px}
 </style>
 <main>
 <nav><a href="#now">Progress</a><a href="#lesson">Latest lesson</a><a href="#archive">Archive</a></nav>
@@ -32,26 +34,54 @@ output{font-variant-numeric:tabular-nums;font-size:1.6rem}
 <small>Engineering journal · MVP</small>
 <h1>Where we are</h1>
 <dl>
-<dt>Last verified milestone · 21 Dec 2026</dt><dd>The editor made its first complete edits from real test clips. It cut them down, added captions, fixed the sound level and exported videos ready to post. They passed every technical check.</dd>
-<dt>Current focus</dt><dd>Captions for speech that mixes Amharic and English, so each word is written in its own script, and making that step much cheaper.</dd>
-<dt>Next</dt><dd>A person watches the first edits and judges them: would you post this as is? Passing technical checks doesn’t answer that.</dd>
+<dt>Last verified milestone · 21 Dec 2026</dt><dd>The founder watched the first two complete edits made from real test clips and said both could be posted as is. The editor now also removes black bars that are burned into a clip, so every shot fills the frame.</dd>
+<dt>Current focus</dt><dd>Motion graphics: animated titles, words that land on screen and transitions, each with a job. Captions for speech that mixes Amharic and English are paused while the first version gets built.</dd>
+<dt>Next</dt><dd>Choose how the graphics get drawn, then build a small set of templates that the editor places on exact words.</dd>
 </dl></header>
 <article id="lesson">
 <p><small>21 Dec 2026 · 4 min read · Latest lesson</small></p>
+<h2>How do you find black bars without cutting off the picture?</h2>
+<p>Videos that get downloaded and re-uploaded often come back with black bars burned into them. A wide video placed inside a tall phone frame gets a black strip above and below. If the editor keeps those strips, the finished video looks second-hand. If it zooms in on some shots and not others, the picture jumps in size at every cut.</p>
+<p>So the editor has to find the real picture inside the frame. Video tools can report, for each frame, the smallest box that holds everything that isn’t black. The hard part is deciding what to trust, because “black” is a judgement about brightness, not a fact.</p>
+<h2>Two traps</h2>
+<p><strong>A dark moment.</strong> If someone switches off a light, one frame might look like it has huge bars. So we never trust one frame. We take the <em>union</em>: the box that covers the non-black part of every frame we looked at. Real bars stay black in every frame. A dark moment can’t shrink the union, because the next bright frame widens it again.</p>
+<p><strong>A dark scene that never changes.</strong> A night shot with black sky at the top is dark in <em>every</em> frame, so the union doesn’t help. This is where a second rule comes in. Real bars are added evenly: top and bottom, or left and right. Sky at the top has nothing to match it at the bottom, so we leave that edge alone.</p>
+<figure>
+<label for="scene">Pick a clip</label>
+<select id="scene"><option value="bars">Real bars, top and bottom</option><option value="flicker">No bars, one frame goes dark</option><option value="sky">Night sky at the top, every frame</option></select>
+<div class="frame" id="pic" aria-hidden="true"></div>
+<div id="answer"></div>
+<figcaption>A made-up 10×10 frame. Dark squares are rows that measured black in every sample. The dashed outline is what the rules decide to keep.</figcaption>
+</figure>
+<h2>The teaching example</h2>
+<p>This is a simplified example written for this page. It isn’t the editor’s code. It looks at rows only: it takes, for each sample, the first and last rows that weren’t black, and decides which rows to keep.</p>
+<pre><code>function keepRows(samples, height) {
+  const top = Math.min(...samples.map(s =&gt; s.first))
+  const bottom = Math.max(...samples.map(s =&gt; s.last))
+  const barAbove = top
+  const barBelow = height - 1 - bottom
+  if (barAbove !== barBelow) return [0, height - 1]
+  return [top, bottom]
+}</code></pre>
+<p><strong>Lines 2–3.</strong> The union. The kept area starts at the highest non-black row any sample saw and ends at the lowest one.</p>
+<p><strong>Lines 4–5.</strong> Measure the bar above and the bar below.</p>
+<p><strong>Line 6.</strong> The pairs rule. Unequal bars mean scenery or a logo, not real bars, so keep the whole frame.</p>
+<p><strong>Line 7.</strong> Otherwise keep only the rows between the bars.</p>
+<h2>What can still go wrong?</h2>
+<p>Reading every frame is slow, so we sample. Any frame we skip is a frame whose picture we never saw. If a short full-frame shot falls entirely between samples, the union can miss it and crop real picture. Sampling more closely costs time. We chose the faster version and wrote down the gap, so a future change can test against it.</p>
+<aside><strong>What we learned</strong><p>When a measurement can be fooled, give it two independent ways to be wrong before you act on it: across time (the union) and across space (the pairs rule).</p></aside>
+</article>
+<section id="archive"><h2>Earlier reading</h2>
+<details><summary>Where exactly do you cut between two words? (21 Dec 2026)</summary>
+<article>
 <h2>Where exactly do you cut between two words?</h2>
 <p>When an editor removes a slow sentence, the cut has to land in the tiny silence between two words. Too late, and you hear half a syllable of the sentence that was meant to be gone. Too early, and the next word loses its first sound.</p>
 <p>Speech-to-text tools tell us when each word starts and ends, but those times are estimates. In our first real test, the reported times often overlapped. One word “began” before the previous one had finished. So instead of trusting the times alone, we listen to the audio itself for the pause.</p>
 <h2>Finding a pause</h2>
 <p>We measure how loud every few hundredths of a second are. Then we look for a stretch that stays quiet for long enough. “Long enough” is the important part. Inside many words the mouth closes silently for a moment. In Amharic, doubled consonants and sounds like ጥ and ቅ can go silent for up to about a fifth of a second <em>in the middle of a word</em>. A rule that is too eager would cut right there.</p>
-<figure>
-<label for="minimum">A pause must last at least <strong id="ms">200</strong> ms</label>
-<input type="range" id="minimum" min="50" max="400" step="50" value="200">
-<div class="track" id="strip" aria-hidden="true"></div>
-<div id="verdict"></div>
-<figcaption>A made-up recording: loud speech, a 150 ms silence inside a word, then a real 300 ms pause between words. Dashed boxes are the stretches the rule accepts as pauses.</figcaption>
-</figure>
+<p><em>(This lesson had an interactive slider when it was the latest. In short: with a 200 ms minimum, only the real pause between words counts, and the silence inside a word is ignored.)</em></p>
 <h2>The teaching example</h2>
-<p>This is a simplified example written for this page. It isn’t the editor’s code. Each number is the loudness of one short step of audio, where more negative is quieter. The demo above uses 50 ms steps.</p>
+<p>This is a simplified example written for this page. It isn’t the editor’s code. Each number is the loudness of one short step of audio, where more negative is quieter. </p>
 <pre><code>function pauses(loudness, quietBelow, minimumSteps) {
   const found = []
   let start = -1
@@ -75,7 +105,7 @@ output{font-variant-numeric:tabular-nums;font-size:1.6rem}
 <p>If background music never lets the audio get quiet, there are no pauses to find. The safe choice is to fall back to the estimated word times rather than guess. A minimum that is too long also misses short but real pauses between quick words. And this check only shows the rule does what it says. Whether any word actually got clipped is something a person has to hear.</p>
 <aside><strong>What we learned</strong><p>“Quiet” has to mean quiet compared with this recording, and for long enough that it can’t be the inside of a word.</p></aside>
 </article>
-<section id="archive"><h2>Earlier reading</h2>
+</details>
 <details><summary>How do we know a caption is right? (20 Dec 2026)</summary>
 <article>
 
@@ -136,41 +166,38 @@ output{font-variant-numeric:tabular-nums;font-size:1.6rem}
 </details></section>
 <p><a href="#now">Back to progress</a></p></main>
 <script>
-// Teaching example only, not the editor's code. One number per 50 ms: speech, a 150 ms silence inside a word, speech, a 300 ms pause, speech.
-const loudness = [-20,-20,-22,-20,-50,-50,-50,-21,-20,-20,-50,-50,-50,-50,-50,-50,-20,-22,-20,-20]
-const STEP_MS = 50
-function pauses(loudness, quietBelow, minimumSteps) {
-  const found = []
-  let start = -1
-  for (let i = 0; i <= loudness.length; i++) {
-    const quiet = i < loudness.length && loudness[i] < quietBelow
-    if (quiet && start < 0) start = i
-    if (!quiet && start >= 0) {
-      if (i - start >= minimumSteps) found.push([start, i])
-      start = -1
-    }
-  }
-  return found
+// Teaching example only, not the editor's code. Each sample lists the first and last non-black row of a 10-row frame.
+const SCENES = {
+  bars:    [{first:2,last:7},{first:2,last:7},{first:2,last:7}],
+  flicker: [{first:0,last:9},{first:3,last:6},{first:0,last:9}],
+  sky:     [{first:4,last:9},{first:4,last:9},{first:4,last:9}],
 }
-const slider = document.getElementById('minimum')
+const HEIGHT = 10
+function keepRows(samples, height) {
+  const top = Math.min(...samples.map(s => s.first))
+  const bottom = Math.max(...samples.map(s => s.last))
+  const barAbove = top
+  const barBelow = height - 1 - bottom
+  if (barAbove !== barBelow) return [0, height - 1]
+  return [top, bottom]
+}
+const pick = document.getElementById('scene')
 function show() {
-  const ms = Number(slider.value)
-  document.getElementById('ms').textContent = ms
-  const found = pauses(loudness, -40, Math.ceil(ms / STEP_MS))
-  const isPause = (i) => found.some(([a, b]) => i >= a && i < b)
-  const strip = document.getElementById('strip')
-  strip.replaceChildren(...loudness.map((v, i) => {
-    const box = document.createElement('span')
-    box.textContent = v < -40 ? '·' : '▮'
-    if (isPause(i)) box.className = 'cut'
-    return box
-  }))
-  const inWord = isPause(5), between = isPause(12)
-  document.getElementById('verdict').textContent =
-    inWord ? 'Too eager: the silence inside the word counts as a pause, so a cut could land mid-word.'
-    : between ? 'Good: only the real pause between words counts.'
-    : 'Too strict: even the real pause is ignored, so the editor falls back to estimated times.'
+  const samples = SCENES[pick.value]
+  const alwaysBlack = (r) => samples.every(s => r < s.first || r > s.last)
+  const [a, b] = keepRows(samples, HEIGHT)
+  const cells = []
+  for (let r = 0; r < HEIGHT; r++) for (let c = 0; c < 10; c++) {
+    const cell = document.createElement('span')
+    cell.className = (alwaysBlack(r) ? 'b' : '') + (r >= a && r <= b ? ' k' : '')
+    cells.push(cell)
+  }
+  document.getElementById('pic').replaceChildren(...cells)
+  document.getElementById('answer').textContent =
+    pick.value === 'bars' ? 'Equal bars above and below: crop them, keep rows ' + a + '–' + b + '.'
+    : pick.value === 'flicker' ? 'The union covers the whole frame, because the dark frame was outvoted. Nothing is cropped.'
+    : 'Black above, nothing below: not a pair, so it’s scenery. Nothing is cropped.'
 }
-slider.addEventListener('input', show)
+pick.addEventListener('change', show)
 show()
 </script></html>
