@@ -34,12 +34,28 @@ select{font:inherit;width:100%;min-height:44px;background:#000;color:#fff;border
 <small>Engineering journal · MVP</small>
 <h1>Where we are</h1>
 <dl>
-<dt>Last verified milestone · 23 Dec 2026</dt><dd>The editor can make one video from several raw clips, level the sound between them and fit every clip into one frame. Before it burns captions on, it now checks that its font can actually draw every letter, so a Cut can no longer ship empty “tofu” boxes where an Amharic or English character was missing.</dd>
-<dt>Current focus</dt><dd>Keeping captions clear of the app’s own on-screen buttons, and showing a product or place over the speaker’s voice.</dd>
-<dt>Next</dt><dd>Motion graphics and designed transitions, which need two real shots to connect.</dd>
+<dt>Last verified milestone · 23 Dec 2026</dt><dd>A comparison method is documented. It separates the impact of choosing the right words from the impact of visual design.</dd>
+<dt>Current focus</dt><dd>Understanding how editing helps a speaker make a point.</dd>
+<dt>Next</dt><dd>Try the comparison and listen for what viewers remember.</dd>
 </dl></header>
 <article id="lesson">
-<p><small>23 Dec 2026 · 4 min read · Latest lesson</small></p>
+<p><small>23 Dec 2026 · 1 min read · Latest lesson</small></p>
+<h2>Did the edit help the viewer?</h2>
+<p>A teacher may explain an idea beautifully on the third try. A polished video can still waste the first ten seconds on the two false starts.</p>
+<h3>Original teaching example</h3>
+<p>Imagine a short lesson about planting basil. The teacher repeats the introduction and then shows how deep to plant a seed. Make three versions.</p>
+<ol><li>Keep the recording in order and give it clear subtitles.</li>
+<li>Choose the complete explanation and trim the repeated opening. Keep the subtitle design the same.</li>
+<li>Keep exactly that speech. Show the teacher’s fingertip making the hole when the teacher describes the depth.</li></ol>
+<p>Ask a new viewer what they would do first. Listen for the detail they remember. If the second version helps them get started sooner, trimming earned its place. If the third helps them plant correctly, the close-up earned its place too.</p>
+<h3>One easy mistake</h3>
+<p>Someone who watches all three versions already knows the answer by the last one. Rotate which version people see first. Keep first impressions separate from later preferences.</p>
+<p>This is an evaluation design. The example is fictional and has no measured result.</p>
+</article>
+<section id="archive"><h2>Earlier reading</h2>
+<details><summary>How do you stop a caption turning into empty boxes? (23 Dec 2026)</summary>
+<article>
+<p><small>23 Dec 2026 · 4 min read</small></p>
 <h2>How do you stop a caption turning into empty boxes?</h2>
 <p>We burn the spoken words onto the video as captions. To draw a letter, the video tool needs a <em>glyph</em>: the stored shape of that letter inside a font file. We ship one font that holds both Amharic letters and English ones, so a sentence mixing the two needs no second font.</p>
 <p>But no font holds a shape for every character that exists. Hand it an emoji, a Chinese character, or some odd symbol it has never heard of, and it draws a blank rectangle instead — a “tofu” box. For an Amharic creator a caption full of tofu is the worst way a Cut can look, and the old editor would render it and ship it without noticing.</p>
@@ -67,7 +83,7 @@ missing("a\\b")      // → ["⧵"]     (the rewritten backslash — the old bug
 <p>This proves the font <em>can draw</em> every character. It does not yet check <em>where</em> the caption sits — whether it clears the app’s own buttons at the bottom of the screen. That is the next piece, because it needs the finished layout to measure against.</p>
 <aside><strong>What we learned</strong><p>Check the thing the machine actually acts on, not the thing a person typed. One quiet rewrite in between was enough to make a correct-looking check wrong.</p></aside>
 </article>
-<section id="archive"><h2>Earlier reading</h2>
+</details>
 <details><summary>Every time needs to know whose clock it is on (21 Dec 2026)</summary>
 <article>
 <h2>Every time needs to know whose clock it is on</h2>
