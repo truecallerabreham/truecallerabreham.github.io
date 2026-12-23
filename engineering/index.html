@@ -34,48 +34,48 @@ select{font:inherit;width:100%;min-height:44px;background:#000;color:#fff;border
 <small>Engineering journal · MVP</small>
 <h1>Where we are</h1>
 <dl>
-<dt>Last verified milestone · 21 Dec 2026</dt><dd>The editor can now make one video from several raw clips: different takes, rooms or angles. It levels the sound between them and fits every clip into one frame. The first two complete edits from single clips were judged ready to post.</dd>
-<dt>Current focus</dt><dd>Clips without speech (a product, a place, hands at work), and cutting to them while the speaker keeps talking.</dd>
+<dt>Last verified milestone · 23 Dec 2026</dt><dd>The editor can make one video from several raw clips, level the sound between them and fit every clip into one frame. Before it burns captions on, it now checks that its font can actually draw every letter, so a Cut can no longer ship empty “tofu” boxes where an Amharic or English character was missing.</dd>
+<dt>Current focus</dt><dd>Keeping captions clear of the app’s own on-screen buttons, and showing a product or place over the speaker’s voice.</dd>
 <dt>Next</dt><dd>Motion graphics and designed transitions, which need two real shots to connect.</dd>
 </dl></header>
 <article id="lesson">
-<p><small>21 Dec 2026 · 4 min read · Latest lesson</small></p>
+<p><small>23 Dec 2026 · 4 min read · Latest lesson</small></p>
+<h2>How do you stop a caption turning into empty boxes?</h2>
+<p>We burn the spoken words onto the video as captions. To draw a letter, the video tool needs a <em>glyph</em>: the stored shape of that letter inside a font file. We ship one font that holds both Amharic letters and English ones, so a sentence mixing the two needs no second font.</p>
+<p>But no font holds a shape for every character that exists. Hand it an emoji, a Chinese character, or some odd symbol it has never heard of, and it draws a blank rectangle instead — a “tofu” box. For an Amharic creator a caption full of tofu is the worst way a Cut can look, and the old editor would render it and ship it without noticing.</p>
+<h2>The idea</h2>
+<p>Every font file carries a table listing exactly which characters it can draw. Instead of adding an outside library, we read that table ourselves and ask one question of every character we are about to burn in: does the font have a glyph for this? If even one is missing, we stop the Cut before the slow render and name the exact characters that failed.</p>
+<h2>A trap worth remembering</h2>
+<p>The first version checked the wrong text. The caption format treats a backslash as a special command, so before drawing, the editor quietly rewrites each backslash into a different, harmless-looking symbol — one the font happens not to have. The check looked at what the creator typed (backslash: fine) rather than at what the tool actually draws (the replacement symbol: tofu). So it waved a word through that still shipped broken.</p>
+<p>The fix was a single idea: run the check on the text <em>after</em> that rewrite, so the check sees exactly what gets drawn.</p>
+<h2>The teaching example</h2>
+<p>This is a simplified example written for this page. It isn’t the editor’s code. A font is reduced to the set of characters it can draw; the check reports anything missing, after the same rewrite the renderer uses.</p>
+<pre><code>const drawable = new Set("…abc ሰላም".split(""))   // what the font can draw
+const esc = (t) =&gt; t.replaceAll("\\", "⧵")        // the renderer's rewrite
+
+function missing(text) {
+  return [...esc(text)].filter(ch =&gt; ch !== " " &amp;&amp; !drawable.has(ch))
+}
+
+missing("ሰላም")      // → []        (covered, safe to render)
+missing("ሰላም 🔥")   // → ["🔥"]    (emoji has no glyph — stop)
+missing("a\\b")      // → ["⧵"]     (the rewritten backslash — the old bug)</code></pre>
+<p><strong>Line 2.</strong> <code>esc</code> is the rewrite the real renderer does; the check must run text through it first.</p>
+<p><strong>Line 5.</strong> Keep only the characters the font cannot draw, ignoring spaces, which are never drawn as a shape.</p>
+<p><strong>The calls.</strong> Plain Amharic is clean. An emoji is reported, so the Cut stops. And <code>a\b</code> now fails on the rewritten symbol — the exact case that used to slip through.</p>
+<h2>What can still go wrong?</h2>
+<p>This proves the font <em>can draw</em> every character. It does not yet check <em>where</em> the caption sits — whether it clears the app’s own buttons at the bottom of the screen. That is the next piece, because it needs the finished layout to measure against.</p>
+<aside><strong>What we learned</strong><p>Check the thing the machine actually acts on, not the thing a person typed. One quiet rewrite in between was enough to make a correct-looking check wrong.</p></aside>
+</article>
+<section id="archive"><h2>Earlier reading</h2>
+<details><summary>Every time needs to know whose clock it is on (21 Dec 2026)</summary>
+<article>
 <h2>Every time needs to know whose clock it is on</h2>
 <p>Most good short videos aren’t one take. They are built from several clips: a take on the sofa, another in the kitchen, a close-up of the product. Each clip is its own recording, so each has its own clock that starts at zero.</p>
 <p>That sounds obvious, but it is the source of a whole family of bugs. “The word at 1.3 seconds” is meaningless once there are two clips. Clip A’s 1.3 seconds and clip B’s 1.3 seconds are different moments of different recordings.</p>
-<h2>Where it bites</h2>
-<p>Any rule that compares two times quietly assumes they come from the same clock:</p>
-<ul>
-<li><strong>“Is there a long pause between these words?”</strong> Subtract one word’s end from the next word’s start. Across a clip boundary that subtraction is nonsense. It can come out negative, or huge.</li>
-<li><strong>“Do these two shots overlap?”</strong> Two shots playing 1–3 s overlap only if they come from the same recording. From different clips they are fine.</li>
-<li><strong>“How much air before this word?”</strong> Stop before the previous word, but only if the previous word is in the same clip.</li>
-</ul>
-<h2>The teaching example</h2>
-<p>This is a simplified example written for this page. It isn’t the editor’s code. Each word carries its clip, and the pause check refuses to compare across clips.</p>
-<pre><code>function breaks(words, minPause) {
-  const at = []
-  for (let i = 0; i &lt; words.length - 1; i++) {
-    const a = words[i], b = words[i + 1]
-    const newClip = a.clip !== b.clip
-    if (newClip || b.start - a.end &gt; minPause) at.push(i + 1)
-  }
-  return at
-}
-
-breaks([
-  { start: 0.5, end: 1.0, clip: 0 },
-  { start: 2.4, end: 2.9, clip: 0 },
-  { start: 0.4, end: 0.9, clip: 1 },
-], 0.6)   // → [1, 2]</code></pre>
-<p><strong>Lines 3–4.</strong> Look at each pair of neighbouring words.</p>
-<p><strong>Line 5.</strong> Ask about the clocks first.</p>
-<p><strong>Line 6.</strong> A change of clip is always a break. Only words on the same clock are compared by time.</p>
-<p><strong>The call.</strong> Between the first two words there is a 1.4 s pause, so there’s a break before word 1. The third word starts at 0.4 s. Compared naively with 2.9 s, that gives a pause of −2.5 s, which looks like no pause at all. Because it’s on a different clock, it is still correctly a break.</p>
-<h2>What can still go wrong?</h2>
-<p>The same thinking applies to things that aren’t times. Two clips can differ in loudness, frame shape and colour too. Our editor now evens out loudness between clips before levelling the whole video, so the volume doesn’t jump at every switch. Matching colour between clips is still to come.</p>
-<aside><strong>What we learned</strong><p>A number with a unit still isn’t enough. Before comparing two times, ask whether they were measured on the same clock.</p></aside>
-</article>
-<section id="archive"><h2>Earlier reading</h2>
+<p>Any rule that compares two times quietly assumes they come from the same clock: a pause between two words, an overlap between two shots, the air before a word. Across a clip boundary each of those is nonsense — a subtraction can come out negative or huge. The fix is to ask whose clock a time is on before comparing, and to treat a change of clip as a break by itself.</p>
+<p><em>(This lesson had a worked code example when it was the latest. In short: compare two times only when they come from the same clip; otherwise it is always a break. The same thinking applies to loudness, frame shape and colour between clips — loudness is now evened out, colour is still to come.)</em></p>
+</article></details>
 <details><summary>How do you find black bars without cutting off the picture? (21 Dec 2026)</summary>
 <article>
 <h2>How do you find black bars without cutting off the picture?</h2>
